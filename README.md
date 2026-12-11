@@ -1,4 +1,4 @@
-Now tracing every commit and star of [TrixiCUDA.jl](https://github.com/trixi-gpu/TrixiCUDA.jl) ⚡
+Let's trace commits and stars from [TrixiCUDA.jl](https://github.com/trixi-gpu/TrixiCUDA.jl).
 
 <a href="https://github.com/trixi-gpu/TrixiCUDA.jl">
   <picture>
