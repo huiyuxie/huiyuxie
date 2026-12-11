@@ -17,6 +17,7 @@ import datetime as dt
 import json
 import os
 import random
+import urllib.error
 import urllib.request
 from html import escape
 
@@ -34,16 +35,29 @@ THEMES = {
 }
 
 
+def _request(url, accept, token):
+    req = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": "repo-history-svg"})
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
 def _get_all(url, accept, pick):
-    token = os.environ.get("GITHUB_TOKEN")
+    # The workflow's GITHUB_TOKEN is scoped to this repo and may be refused for
+    # other repos; public data can then still be read without a token.
+    token = os.environ.get("HISTORY_TOKEN") or os.environ.get("GITHUB_TOKEN")
     out, page = [], 1
     while True:
-        req = urllib.request.Request(f"{url}{'&' if '?' in url else '?'}per_page=100&page={page}",
-                                     headers={"Accept": accept, "User-Agent": "repo-history-svg"})
-        if token:
-            req.add_header("Authorization", f"Bearer {token}")
-        with urllib.request.urlopen(req, timeout=30) as r:
-            batch = json.load(r)
+        full = f"{url}{'&' if '?' in url else '?'}per_page=100&page={page}"
+        try:
+            batch = _request(full, accept, token)
+        except urllib.error.HTTPError as e:
+            if token and e.code in (401, 403):
+                print(f"token refused for {url} ({e.code}); retrying without it")
+                token = None
+                continue
+            raise SystemExit(f"GitHub API error {e.code} for {full}: {e.read().decode(errors='replace')[:300]}")
         if not batch:
             break
         out += [dt.datetime.fromisoformat(pick(x).replace("Z", "+00:00")) for x in batch]
