@@ -54,7 +54,7 @@ def _get_all(url, accept, pick):
             batch = _request(full, accept, token)
         except urllib.error.HTTPError as e:
             if token and e.code in (401, 403):
-                print(f"token refused for {url} ({e.code}); retrying without it")
+                print(f"token refused for {url} ({e.code}: {e.read().decode(errors='replace')[:200]}); retrying without it")
                 token = None
                 continue
             raise SystemExit(f"GitHub API error {e.code} for {full}: {e.read().decode(errors='replace')[:300]}")

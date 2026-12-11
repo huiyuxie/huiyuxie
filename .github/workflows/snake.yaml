@@ -32,10 +32,22 @@ jobs:
             dist/github-contribution-grid-snake.svg
             dist/github-contribution-grid-snake-dark.svg?palette=github-dark
 
+      # keep yesterday's chart, so a failed refresh below doesn't wipe it from the output branch
+      - name: keep the last repo-history.svg
+        run: |
+          mkdir -p dist
+          for f in repo-history.svg repo-history-dark.svg; do
+            curl -fsSL -o "dist/$f" "https://raw.githubusercontent.com/${{ github.repository }}/output/$f" || true
+          done
+
       # records the commits and stars of TrixiCUDA.jl as a slowly-drawn animated chart
+      # needs a repository secret HISTORY_TOKEN: a fine-grained personal access token
+      # with read-only access to public repositories (listing stargazers requires sign-in)
       - name: generate repo-history.svg
+        continue-on-error: true
         run: python3 scripts/repo_history.py trixi-gpu/TrixiCUDA.jl dist --seconds 9
         env:
+          HISTORY_TOKEN: ${{ secrets.HISTORY_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # push the content of <build_dir> to a branch
